@@ -148,7 +148,7 @@ open('privacy.html','w',encoding='utf8').write(page('개인정보처리방침',o
 print('legal ok')
 
 # ---------- 조사 도구 ----------
-for _f,_t,_b in [('tools.html','조사 도구','tools_body.html'),('tool-moe.html','표본오차 계산기','tool_moe_body.html'),('tool-quota.html','할당표 만들기','tool_quota_body.html')]:
+for _f,_t,_b in [('tools.html','조사 도구','tools_body.html'),('tool-moe.html','표본오차 계산기','tool_moe_body.html'),('tool-quota.html','할당표 만들기','tool_quota_body.html'),('tool-scale.html','척도 점수 환산기','tool_scale_body.html')]:
     open(_f,'w',encoding='utf8').write(page(_t,open(_b,encoding='utf8').read()))
 print('tools ok')
 

@@ -1,0 +1,144 @@
+<div class="in page tool">
+  <p class="crumb"><a href="tools.html">조사 도구</a> › 척도 점수 환산기</p>
+  <h2>척도 점수 환산기</h2>
+  <p class="sub">4점, 5점, 7점, 11점 척도의 평균을 100점 만점으로 바꾸고, 응답 분포를 넣으면 긍정 응답 비율까지 함께 계산합니다.</p>
+
+  <div class="tgrid">
+    <form class="tform" id="sf" onsubmit="return false">
+      <fieldset>
+        <legend>척도</legend>
+        <div class="seg2" role="radiogroup" aria-label="척도">
+          <label><input type="radio" name="sc" value="4"><span>4점</span></label>
+          <label><input type="radio" name="sc" value="5" checked><span>5점</span></label>
+          <label><input type="radio" name="sc" value="7"><span>7점</span></label>
+          <label><input type="radio" name="sc" value="11"><span>11점 (0~10점)</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>입력 방식</legend>
+        <div class="seg2" role="radiogroup" aria-label="입력 방식">
+          <label><input type="radio" name="md" value="m" checked><span>평균 점수 입력</span></label>
+          <label><input type="radio" name="md" value="d"><span>응답 분포 입력</span></label>
+        </div>
+        <label class="fl" id="mL">평균 점수 <span id="rng"></span><input type="text" inputmode="decimal" id="mean" value="3.80"></label>
+        <div id="dL" hidden>
+          <p class="hint">점수별 응답자 수나 비율(%)을 넣습니다. 합계를 기준으로 비율을 다시 계산하므로 어느 쪽을 넣어도 됩니다.</p>
+          <div class="sdist" id="dist"></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>환산 방식</legend>
+        <div class="seg2" role="radiogroup" aria-label="환산 방식">
+          <label><input type="radio" name="fm" value="a" checked><span>최저점을 0점으로</span></label>
+          <label><input type="radio" name="fm" value="b"><span>만점 대비 비율</span></label>
+        </div>
+        <p class="hint" id="fmHint"></p>
+      </fieldset>
+    </form>
+
+    <div class="tres">
+      <div class="big"><span>100점 환산 점수</span><b id="s100">70.0점</b><em id="sSub"></em></div>
+      <div class="fx">
+        <h4>계산식</h4>
+        <p class="eq" id="seq1"></p>
+        <p class="eq num" id="seq2"></p>
+      </div>
+      <div class="fx" id="tb" hidden>
+        <h4>긍정 응답 비율</h4>
+        <div class="sbar" id="sbar"></div>
+        <div class="sleg" id="sleg"></div>
+        <p class="eq num" id="nps"></p>
+      </div>
+      <div class="fx">
+        <h4>다른 척도로 바꾸면</h4>
+        <div class="tscroll"><table id="oth"></table></div>
+        <p class="hint">척도 안에서의 상대 위치를 그대로 옮긴 값입니다. 척도가 다르면 응답 경향도 달라지므로 참고용으로만 쓰세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <details open class="ttab"><summary>점수별 100점 환산표</summary>
+    <div class="tscroll"><table id="conv"></table></div>
+  </details>
+
+  <div class="tnote">
+    <h4>계산 방법</h4>
+    <ul>
+      <li>최저점을 0점으로: (평균 − 최저점) ÷ (최고점 − 최저점) × 100. 가장 낮은 응답이 0점, 가장 높은 응답이 100점이 됩니다. 만족도 조사에서 일반적으로 쓰는 방식입니다.</li>
+      <li>만점 대비 비율: 평균 ÷ 최고점 × 100. 5점 척도에서 모두 1점을 골라도 20점이 되므로 점수가 높게 나옵니다. 11점(0~10점) 척도에서는 두 방식의 결과가 같습니다.</li>
+      <li>긍정 응답은 4점 척도 3~4점, 5점 척도 4~5점, 7점 척도 5~7점, 11점 척도 6~10점으로 묶었습니다. 가운데 점수(5점 척도 3점, 7점 척도 4점, 11점 척도 5점)는 중립이며, 4점 척도에는 중립이 없습니다.</li>
+      <li>11점 척도의 순추천지수(NPS)는 9~10점 비율에서 0~6점 비율을 뺀 값입니다.</li>
+      <li>보고서에는 어느 환산 방식을 썼는지 함께 적어야 다른 조사와 비교할 수 있습니다.</li>
+    </ul>
+  </div>
+</div>
+<style>
+.tool [hidden]{display:none!important}
+.sdist{display:grid;gap:6px;margin-top:10px}
+.sdist label{display:grid;grid-template-columns:44px 84px minmax(0,1fr) 50px;gap:8px;align-items:center;font-size:13.5px;font-weight:700;color:var(--ink2)}
+.sdist input{font:inherit;font-size:15px;font-weight:700;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;text-align:right;font-variant-numeric:tabular-nums}
+.sdist input:focus{outline:2px solid var(--acc);outline-offset:1px}
+.sdist i{display:block;height:10px;border-radius:3px;background:var(--s1);min-width:1px}
+.sdist i.ng{background:var(--s2)}.sdist i.nu{background:var(--muted)}
+.sdist em{font-style:normal;font-size:12.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.sbar{display:flex;gap:2px;height:22px;border-radius:6px;overflow:hidden;margin:4px 0 10px}
+.sbar i{display:block;height:100%}
+.sleg{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--ink2);margin-bottom:6px}
+.sleg span{display:flex;align-items:center;gap:6px}.sleg span::before{content:"";width:10px;height:10px;border-radius:2px;background:var(--c)}
+.sleg b{color:var(--ink);font-size:17px;font-variant-numeric:tabular-nums}
+#oth,#conv{font-size:14px;width:100%}
+#oth th,#oth td,#conv th,#conv td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+#oth th,#conv th{font-weight:800;color:var(--ink);background:var(--acc-s)}
+#oth td:first-child,#oth th:first-child,#conv td:first-child,#conv th:first-child{text-align:left;font-weight:700}
+#oth tr.cur td,#conv td.cur,#conv th.cur{background:var(--acc-s);font-weight:800;color:var(--ink)}
+.ttab #conv{max-width:none}
+</style>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var SC={4:{lo:1,hi:4,pos:[3,4],neu:[]},5:{lo:1,hi:5,pos:[4,5],neu:[3]},7:{lo:1,hi:7,pos:[5,6,7],neu:[4]},11:{lo:0,hi:10,pos:[6,7,8,9,10],neu:[5]}};
+var NAME={4:'4점',5:'5점',7:'7점',11:'11점'},DEF={4:[5,15,55,25],5:[3,7,25,45,20],7:[2,3,7,18,30,28,12],11:[1,1,2,3,5,12,13,20,23,12,8]},DV={};
+function val(n){return document.querySelector('[name='+n+']:checked').value;}
+function num(s){var v=parseFloat(String(s).replace(/[^0-9.]/g,''));return isFinite(v)?v:0;}
+function f1(x){return x.toFixed(1);}function f2(x){return x.toFixed(2);}
+function cls(s,k){return s.pos.indexOf(k)>=0?'':s.neu.indexOf(k)>=0?'nu':'ng';}
+function fillDist(){var k=val('sc'),s=SC[k],v=DV[k]||(DV[k]=DEF[k].slice()),h='';
+ for(var p=s.lo;p<=s.hi;p++)h+='<label>'+p+'점<input type="text" inputmode="decimal" data-i="'+(p-s.lo)+'" value="'+v[p-s.lo]+'" aria-label="'+p+'점 응답"><i class="'+cls(s,p)+'"></i><em></em></label>';
+ $('dist').innerHTML=h;}
+function draw(){var k=val('sc'),s=SC[k],md=val('md'),fm=val('fm'),mean,dist=null;
+ $('mL').hidden=md!=='m';$('dL').hidden=md!=='d';$('tb').hidden=md!=='d';
+ $('rng').textContent='('+s.lo+'~'+s.hi+'점)';
+ if(md==='d'){var v=DV[k],t=0,sm=0;v.forEach(function(x,i){t+=x;sm+=x*(s.lo+i);});dist=v.map(function(x){return t?x/t*100:0;});mean=t?sm/t:NaN;
+  var mx=Math.max.apply(null,dist)||1;[].forEach.call($('dist').children,function(l,i){l.querySelector('i').style.width=(dist[i]/mx*100)+'%';l.querySelector('em').textContent=f1(dist[i])+'%';});
+ }else{mean=num($('mean').value);}
+ var bad=!isFinite(mean)||mean<s.lo||mean>s.hi;
+ $('fmHint').textContent=fm==='a'?'최저점('+s.lo+'점)이 0점, 최고점('+s.hi+'점)이 100점이 되도록 바꿉니다.':'평균을 최고점('+s.hi+'점)으로 나눈 비율입니다.'+(s.lo>0?' 최저점만 골라도 '+f1(s.lo/s.hi*100)+'점이 됩니다.':'');
+ if(bad){$('s100').textContent='–';$('sSub').textContent=md==='d'?'응답 수를 입력해 주세요.':'평균은 '+s.lo+'~'+s.hi+'점 사이여야 합니다.';$('seq1').textContent='';$('seq2').textContent='';$('oth').innerHTML='';$('tb').hidden=true;conv(k,fm);return;}
+ var pos=(mean-s.lo)/(s.hi-s.lo),r=fm==='a'?pos*100:mean/s.hi*100;
+ $('s100').textContent=f1(r)+'점';$('sSub').textContent=NAME[k]+' 척도 평균 '+f2(mean)+'점';
+ if(fm==='a'){$('seq1').innerHTML='<b>100점 환산</b> = (평균 − 최저점) ÷ (최고점 − 최저점) × 100';$('seq2').innerHTML='= ('+f2(mean)+' − '+s.lo+') ÷ ('+s.hi+' − '+s.lo+') × 100 = <b>'+f1(r)+'점</b>';}
+ else{$('seq1').innerHTML='<b>100점 환산</b> = 평균 ÷ 최고점 × 100';$('seq2').innerHTML='= '+f2(mean)+' ÷ '+s.hi+' × 100 = <b>'+f1(r)+'점</b>';}
+ var h='<thead><tr><th>척도</th><th>범위</th><th>같은 위치의 평균</th></tr></thead><tbody>';
+ [4,5,7,11].forEach(function(o){var t=SC[o];h+='<tr'+(String(o)===k?' class="cur"':'')+'><td>'+NAME[o]+' 척도</td><td>'+t.lo+'~'+t.hi+'점</td><td>'+f2(t.lo+pos*(t.hi-t.lo))+'점</td></tr>';});
+ $('oth').innerHTML=h+'<tr><td>100점 만점</td><td>0~100점</td><td>'+f1(pos*100)+'점</td></tr></tbody>';
+ if(dist){var P=0,U=0,N=0;dist.forEach(function(x,i){var c=cls(s,s.lo+i);if(c==='')P+=x;else if(c==='nu')U+=x;else N+=x;});
+  var seg=[[N,'var(--s2)','부정'],[U,'var(--muted)','중립'],[P,'var(--s1)','긍정']].filter(function(x){return !(x[2]==='중립'&&!s.neu.length);});
+  $('sbar').innerHTML=seg.map(function(x){return x[0]>0?'<i style="width:'+x[0]+'%;background:'+x[1]+'" title="'+x[2]+' '+f1(x[0])+'%"></i>':'';}).join('');
+  $('sleg').innerHTML=seg.slice().reverse().map(function(x){return '<span style="--c:'+x[1]+'">'+x[2]+' <b>'+f1(x[0])+'%</b></span>';}).join('');
+  function rg(a){return a.length>1?a[0]+'~'+a[a.length-1]+'점':a[0]+'점';}
+  var t='긍정 '+rg(s.pos)+(s.neu.length?' · 중립 '+rg(s.neu):'')+' · 부정 '+s.lo+'~'+(s.pos[0]-1-(s.neu.length?1:0))+'점';
+  if(k==='11'){var pr=dist[9]+dist[10],de=0;for(var i=0;i<=6;i++)de+=dist[i];var n=pr-de;t+='<br>순추천지수(NPS) = 9~10점 '+f1(pr)+'% − 0~6점 '+f1(de)+'% = <b>'+(n>0?'+':n<0?'−':'')+f1(Math.abs(n))+'</b>';}
+  $('nps').innerHTML=t;}
+ conv(k,fm);}
+function conv(cur,fm){var h='<thead><tr><th>응답 점수</th>';for(var p=0;p<=10;p++)h+='<th>'+p+'점</th>';h+='</tr></thead><tbody>';
+ [4,5,7,11].forEach(function(o){var t=SC[o],c=String(o)===cur?' class="cur"':'';h+='<tr><td'+c+'>'+NAME[o]+' 척도</td>';for(var p=0;p<=10;p++)h+='<td'+c+'>'+(p<t.lo||p>t.hi?'':f1(fm==='a'?(p-t.lo)/(t.hi-t.lo)*100:p/t.hi*100))+'</td>';h+='</tr>';});
+ $('conv').innerHTML=h+'</tbody>';}
+document.querySelectorAll('[name=sc]').forEach(function(x){x.addEventListener('change',function(){var k=val('sc'),s=SC[k],prev=x._p;
+ var old=SC[LASTK],m=num($('mean').value);if(m>=old.lo&&m<=old.hi)$('mean').value=f2(s.lo+(m-old.lo)/(old.hi-old.lo)*(s.hi-s.lo));LASTK=k;fillDist();draw();});});
+var LASTK='5';
+document.querySelectorAll('[name=md],[name=fm]').forEach(function(x){x.addEventListener('change',draw);});
+$('mean').addEventListener('input',draw);
+$('dist').addEventListener('input',function(e){var i=e.target.dataset.i;if(i!==undefined){DV[val('sc')][+i]=num(e.target.value);draw();}});
+fillDist();draw();
+})();
+</script>
