@@ -479,6 +479,15 @@ a.shot:hover{border-color:var(--acc)}
         <label class="fl">총 표본 크기 (명)<input type="text" inputmode="numeric" id="qn" value="1,000"></label>
       </div>
     </fieldset>
+    <fieldset>
+      <legend>4. 배분 방식</legend>
+      <div class="fl">배분 방식<div class="seg2"><label><input type="radio" name="meth" value="p" checked><span>비례배분</span></label><label><input type="radio" name="meth" value="s"><span>제곱근 비례배분</span></label></div></div>
+      <div class="row2">
+        <label class="fl">우선할당 표본 수 (명, 0이면 사용 안 함)<input type="text" inputmode="numeric" id="pri" value="0"></label>
+        <label class="fl">적용 단위<select id="lvl"><option value="cell">칸별 (지역×성×연령)</option><option value="reg">지역별 (지역 안에서는 성·연령 비례)</option></select></label>
+      </div>
+      <p class="hint">우선할당 표본 수를 넣으면 적용 단위마다 그만큼 먼저 배정하고, 남은 표본을 위 배분 방식으로 나눕니다. 제곱근 비례배분은 인구의 제곱근에 비례하게 나누어 작은 지역·집단의 표본을 늘립니다.</p>
+    </fieldset>
   </form>
 
   <div class="qbar">
@@ -495,8 +504,12 @@ a.shot:hover{border-color:var(--acc)}
   <div class="tnote">
     <h4>계산 방법</h4>
     <ul>
-      <li>칸마다 (해당 칸의 인구 ÷ 대상 인구 전체) × 총 표본 크기로 계산합니다.</li>
-      <li>소수점 아래는 버린 뒤, 남는 표본을 소수 부분이 큰 칸부터 1명씩 더합니다. 그래서 모든 칸의 합이 총 표본 크기와 정확히 같습니다.</li>
+      <li>비례배분: 칸마다 (해당 칸의 인구 ÷ 대상 인구 전체) × 총 표본 크기로 계산합니다.</li>
+      <li>제곱근 비례배분: 인구 대신 인구의 제곱근(√인구)을 기준으로 같은 방식으로 나눕니다.</li>
+      <li>우선할당: 적용 단위(칸 또는 지역)마다 입력한 수를 먼저 배정하고, 남은 표본만 선택한 배분 방식으로 나눕니다. 인구가 0명인 칸에는 배정하지 않습니다.</li>
+      <li>적용 단위가 지역별이면 지역별 표본 수를 먼저 정한 뒤, 각 지역 안에서 성·연령 인구에 비례하게 나눕니다.</li>
+      <li>제곱근 비례배분이나 우선할당을 쓰면 표본 구성이 모집단과 달라지므로, 전체 결과를 낼 때는 모집단 구성비에 맞춘 가중값을 적용해야 합니다.</li>
+      <li>어느 방식이든 소수점 아래는 버린 뒤, 남는 표본을 소수 부분이 큰 칸부터 1명씩 더합니다. 그래서 모든 칸의 합이 총 표본 크기와 정확히 같습니다.</li>
       <li>주민등록 인구에는 거주불명자와 재외국민이 포함되어 있습니다. 100세 이상은 한 구간으로 묶여 있습니다.</li>
       <li>할당이 5명 미만인 칸은 조사 현장에서 채우기 어려울 수 있으니 구간을 합치는 것을 검토하세요.</li>
     </ul>
@@ -531,9 +544,16 @@ function calc(){if(!DATA)return null;var us=units().filter(function(x){return IN
  var P=us.map(function(u){return cols.map(function(c){var t=0;for(var a=c.g.s;a<=c.g.e;a++)t+=(c.k==='m'?u.m[a]:c.k==='f'?u.f[a]:u.m[a]+u.f[a]);return t;});});
  var T=0;P.forEach(function(r){r.forEach(function(v){T+=v;});});
  var Q=P.map(function(r){return r.map(function(){return 0;});});
- if(T>0){var fr=[],sum=0;P.forEach(function(r,i){r.forEach(function(v,j){var x=n*v/T,fl=Math.floor(x);Q[i][j]=fl;sum+=fl;fr.push([x-fl,v,i,j]);});});
-  fr.sort(function(a,b){return b[0]-a[0]||b[1]-a[1];});for(var k=0;k<n-sum&&k<fr.length;k++)Q[fr[k][2]][fr[k][3]]++;}
- return {us:us,gs:gs,sex:sex,n:n,cols:cols,P:P,Q:Q,T:T};}
+ var meth=document.querySelector('[name=meth]:checked').value,lvl=$('lvl').value,pri=Math.max(0,int($('pri'),0)),over=false;
+ function W(v){return meth==='s'?Math.sqrt(v):v;}
+ function ham(pop,tot,sq,base){var act=pop.filter(function(v){return v>0;}).length,out=pop.map(function(){return 0;});if(!act||tot<=0)return out;
+  if(base*act>tot){over=true;base=Math.floor(tot/act);}
+  var rest=tot-base*act,ws=pop.map(function(v){return sq?W(v):v;}),wt=0,fr=[],sum=0;ws.forEach(function(w){wt+=w;});
+  pop.forEach(function(v,i){if(v<=0)return;var x=rest*ws[i]/wt,fl=Math.floor(x);out[i]=base+fl;sum+=fl;fr.push([x-fl,v,i]);});
+  fr.sort(function(a,b){return b[0]-a[0]||b[1]-a[1];});for(var k=0;k<rest-sum&&k<fr.length;k++)out[fr[k][2]]++;return out;}
+ if(T>0){if(lvl==='reg'){var rn=ham(P.map(function(r){return r.reduce(function(a,b){return a+b;},0);}),n,true,pri);P.forEach(function(r,i){Q[i]=ham(r,rn[i],false,0);});}
+  else{var flat=[];P.forEach(function(r){r.forEach(function(v){flat.push(v);});});var q=ham(flat,n,true,pri),nc=cols.length;P.forEach(function(r,i){Q[i]=q.slice(i*nc,i*nc+nc);});}}
+ return {us:us,gs:gs,sex:sex,n:n,cols:cols,P:P,Q:Q,T:T,meth:meth,lvl:lvl,pri:pri,over:over};}
 var LAST=null;
 function matrix(r,view){var M=view==='q'?r.Q:r.P,rows=[],ng=r.gs.length;
  var h1=['지역'],h2=[''];if(r.sex){['남','여'].forEach(function(s){r.gs.forEach(function(g,i){h1.push(i?'':s);h2.push(g.l);});h1.push('');h2.push(s+' 소계');});}else{r.gs.forEach(function(g){h1.push('');h2.push(g.l);});}
@@ -554,18 +574,19 @@ function draw(){var r=calc();if(!r)return;LAST=r;var view=document.querySelector
    return '<td class="'+(sub?'sub':'')+(view==='q'&&!isT&&!sub&&v<5?' low':'')+'">'+(view==='r'?v:F(v))+'</td>';}).join('')+'</tr>';});
  $('qt').innerHTML=h+'</tbody>';
  var a0=r.gs[0].s,a1=r.gs[ng-1].e,al='만 '+a0+'세'+(a1>=100&&String($('amax').value).trim()===''?' 이상':'~'+a1+'세');
- $('qsum').innerHTML='대상 인구 <b>'+F(r.T)+'명</b> ('+al+', '+r.us.length+'개 지역) · 총 표본 <b>'+F(r.n)+'명</b> · 칸 '+F(r.us.length*r.cols.length)+'개'+(view==='q'&&small?' · <span class="warn">5명 미만인 칸 '+small+'개</span>':'');}
+ $('qsum').innerHTML='대상 인구 <b>'+F(r.T)+'명</b> ('+al+', '+r.us.length+'개 지역) · 총 표본 <b>'+F(r.n)+'명</b> · 칸 '+F(r.us.length*r.cols.length)+'개 · '+(r.meth==='s'?'제곱근 비례배분':'비례배분')+(r.pri?' ('+(r.lvl==='reg'?'지역':'칸')+'별 '+F(r.pri)+'명 우선할당)':'')+(r.over?' · <span class="warn">우선할당 합계가 총 표본보다 커서 균등하게 나누었습니다</span>':'')+(view==='q'&&small?' · <span class="warn">5명 미만인 칸 '+small+'개</span>':'');}
 function text(sep){var r=LAST;if(!r)return '';var view=document.querySelector('[name=view]:checked').value;return matrix(r,view).map(function(l){return l.map(function(c){c=String(c);return sep===','&&/[",]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(sep);}).join('\r\n');}
 $('qcsv').addEventListener('click',function(){var b=new Blob(['﻿'+text(',')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='할당표_'+(DATA?DATA.asof:'')+'_n'+(LAST?LAST.n:'')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);});
 $('qcopy').addEventListener('click',function(){var b=this,t=text('\t');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='복사됨';setTimeout(function(){b.textContent='표 복사';},1500);},function(){b.textContent='복사 실패';});});
 $('scope').addEventListener('change',function(){fillUnit();draw();});
+$('lvl').addEventListener('change',draw);
 $('unit').addEventListener('change',function(){fillInc(true);draw();});
 $('inc').addEventListener('change',function(e){if(e.target.value){INC[e.target.value]=e.target.checked;draw();}});
 $('incAll').addEventListener('click',function(){units().forEach(function(x){INC[x.n]=true;});fillInc(false);draw();});
 $('incNone').addEventListener('click',function(){units().forEach(function(x){INC[x.n]=false;});fillInc(false);draw();});
-['amin','amax','cuts','qn'].forEach(function(i){$(i).addEventListener('input',draw);});
+['amin','amax','cuts','qn','pri'].forEach(function(i){$(i).addEventListener('input',draw);});
 $('qn').addEventListener('blur',function(){$('qn').value=F(Math.max(1,int($('qn'),1000)));});
-document.querySelectorAll('[name=sex],[name=view]').forEach(function(x){x.addEventListener('change',draw);});
+document.querySelectorAll('[name=sex],[name=view],[name=meth]').forEach(function(x){x.addEventListener('change',draw);});
 document.querySelectorAll('[data-cut]').forEach(function(b){b.addEventListener('click',function(){var mn=int($('amin'),18),c=b.dataset.cut,out=[mn];
  if(c==='5'){var a=Math.floor(mn/5)*5+5;if(a-mn<3)a+=5;for(;a<=70;a+=5)out.push(a);}else if(c!=='none'){var top=+c.split('-')[1],a2=Math.floor(mn/10)*10+10;if(a2-mn<5)a2+=10;for(;a2<=top;a2+=10)out.push(a2);}
  $('cuts').value=out.join(',');draw();});});
