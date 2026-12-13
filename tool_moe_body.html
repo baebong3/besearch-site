@@ -1,0 +1,124 @@
+<div class="in page tool">
+  <p class="crumb"><a href="tools.html">조사 도구</a> › 표본오차 계산기</p>
+  <h2>표본오차 계산기</h2>
+  <p class="sub">표본 크기를 넣으면 표본오차를, 목표 오차를 넣으면 필요한 표본 크기를 바로 계산합니다. 값을 바꾸면 아래 그래프가 함께 움직입니다.</p>
+
+  <div class="tgrid">
+    <form class="tform" id="mf" onsubmit="return false">
+      <fieldset>
+        <legend>모집단 크기</legend>
+        <div class="seg2" role="radiogroup" aria-label="모집단 크기를 아는지 여부">
+          <label><input type="radio" name="pop" value="inf" checked><span>모르거나 매우 큼</span></label>
+          <label><input type="radio" name="pop" value="fin"><span>알고 있음</span></label>
+        </div>
+        <label class="fl" id="NL" hidden>모집단 크기 N<input type="text" inputmode="numeric" id="N" value="10,000"></label>
+        <p class="hint" id="popHint">모집단이 표본의 20배를 넘으면 모른다고 두어도 결과가 거의 같습니다.</p>
+      </fieldset>
+      <fieldset>
+        <legend>표본 크기 n</legend>
+        <label class="fl"><input type="text" inputmode="numeric" id="n" value="1,000" aria-label="표본 크기"></label>
+        <input type="range" id="nr" min="30" max="5000" step="10" value="1000" aria-label="표본 크기 조절">
+      </fieldset>
+      <fieldset>
+        <legend>신뢰수준</legend>
+        <div class="seg2" role="radiogroup" aria-label="신뢰수준">
+          <label><input type="radio" name="cl" value="1.6449"><span>90%</span></label>
+          <label><input type="radio" name="cl" value="1.96" checked><span>95%</span></label>
+          <label><input type="radio" name="cl" value="2.5758"><span>99%</span></label>
+        </div>
+      </fieldset>
+      <details class="adv"><summary>추가 설정 (예상 비율, 설계효과)</summary>
+        <label class="fl">예상 비율 p (%)<input type="text" inputmode="decimal" id="p" value="50"></label>
+        <p class="hint">50%일 때 오차가 가장 큽니다. 결과를 모를 때는 50%로 둡니다.</p>
+        <label class="fl">설계효과 (deff)<input type="text" inputmode="decimal" id="deff" value="1.0"></label>
+        <p class="hint">단순무작위추출이면 1.0. 가중치나 집락추출로 분산이 커지면 1보다 큰 값을 넣습니다.</p>
+      </details>
+    </form>
+
+    <div class="tres">
+      <div class="big"><span>표본오차</span><b id="moe">±3.10%p</b><em id="moeSub">95% 신뢰수준, 표본 1,000명</em></div>
+      <div class="fx">
+        <h4>계산식</h4>
+        <p class="eq" id="eq1"></p>
+        <p class="eq num" id="eq2"></p>
+      </div>
+      <div class="fx">
+        <h4>목표 오차로 필요한 표본 크기 구하기</h4>
+        <div class="inl"><label>목표 오차 ±<input type="text" inputmode="decimal" id="te" value="3.0"> %p</label><b id="need">1,068명</b></div>
+        <p class="eq" id="eq3"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="ch tchart">
+    <h4>표본 크기에 따른 표본오차</h4>
+    <div class="cap">가로: 표본 크기(명) · 세로: 표본오차(±%p) · 점은 지금 입력한 표본 크기</div>
+    <div class="lg" id="mlg"></div>
+    <div id="mc" class="pollc"></div>
+  </div>
+
+  <details open class="ttab"><summary>표본 크기별 표본오차 표</summary>
+    <div class="tscroll"><table id="mt"></table></div>
+  </details>
+
+  <div class="tnote">
+    <h4>읽는 법</h4>
+    <ul>
+      <li>표본오차 ±3.1%p(95% 신뢰수준)는 같은 방식으로 조사를 100번 하면 95번은 실제 값이 조사 결과의 ±3.1%p 안에 들어온다는 뜻입니다.</li>
+      <li>이 계산은 확률표본을 전제로 합니다. 온라인 패널처럼 확률추출이 아닌 조사에는 표본오차를 그대로 적용하기 어렵습니다.</li>
+      <li>전체 표본의 오차입니다. 성별, 연령대처럼 일부 집단만 보면 그 집단의 표본 크기로 다시 계산해야 하며 오차가 커집니다.</li>
+    </ul>
+  </div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},F=function(x){return Math.round(x).toLocaleString('ko-KR')};
+function num(el,def){var v=parseFloat(String(el.value).replace(/,/g,''));return isFinite(v)?v:def;}
+function moe(n,z,p,deff,N){var e=z*Math.sqrt(p*(1-p)/n)*Math.sqrt(deff);if(N&&N>1){var f=(N-n)/(N-1);e*=Math.sqrt(Math.max(0,f));}return e*100;}
+function need(e,z,p,deff,N){var n0=z*z*p*(1-p)*deff/(e*e);return N&&N>1?n0/(1+(n0-1)/N):n0;}
+function state(){var fin=document.querySelector('[name=pop]:checked').value==='fin';
+ var s={fin:fin,N:fin?Math.max(2,num($('N'),10000)):0,n:Math.max(2,num($('n'),1000)),z:parseFloat(document.querySelector('[name=cl]:checked').value),
+  p:Math.min(0.99,Math.max(0.01,num($('p'),50)/100)),deff:Math.max(0.1,num($('deff'),1)),te:Math.max(0.1,num($('te'),3))/100};
+ if(s.fin&&s.n>s.N)s.n=s.N;return s;}
+function draw(){var s=state(),cl=s.z<1.7?90:s.z<2?95:99,e=moe(s.n,s.z,s.p,s.deff,s.N);
+ $('NL').hidden=!s.fin;
+ $('moe').textContent='±'+e.toFixed(2)+'%p';
+ $('moeSub').textContent=cl+'% 신뢰수준, 표본 '+F(s.n)+'명'+(s.fin?', 모집단 '+F(s.N)+'명':'');
+ var pp=(s.p).toFixed(2),qq=(1-s.p).toFixed(2);
+ $('eq1').innerHTML='e = z × √( p(1−p) ÷ n )'+(s.deff!==1?' × √deff':'')+(s.fin?' × √( (N−n) ÷ (N−1) )':'');
+ $('eq2').innerHTML='= '+s.z.toFixed(2)+' × √( '+pp+'×'+qq+' ÷ '+F(s.n)+' )'+(s.deff!==1?' × √'+s.deff:'')+(s.fin?' × √( ('+F(s.N)+'−'+F(s.n)+') ÷ ('+F(s.N)+'−1) )':'')+' = <b>±'+e.toFixed(2)+'%p</b>';
+ var nn=Math.ceil(need(s.te,s.z,s.p,s.deff,s.N)-1e-9);
+ $('need').textContent=F(nn)+'명';
+ $('eq3').innerHTML='n₀ = z² × p(1−p)'+(s.deff!==1?' × deff':'')+' ÷ e² = '+F(Math.ceil(need(s.te,s.z,s.p,s.deff,0)-1e-9))+(s.fin?' → 유한모집단 수정 n = n₀ ÷ ( 1 + (n₀−1) ÷ N ) = <b>'+F(nn)+'</b>':'');
+ chart(s,e);table(s);}
+function chart(s,e){var el=$('mc'),cw=el.clientWidth-18,W=Math.max(320,Math.min(980,cw||900)),sm=W<560,H=sm?280:380,L=sm?34:44,R=sm?16:26,T=16,B=36;
+ var nmax=Math.max(2000,Math.ceil(s.n*1.6/500)*500);if(s.fin)nmax=Math.min(nmax,s.N);nmax=Math.max(nmax,s.n,60);
+ var nmin=30,ymax=Math.ceil(moe(nmin,s.z,s.p,s.deff,0)/2)*2;
+ function X(n){return L+(n-nmin)/(nmax-nmin)*(W-L-R);}function Y(v){return T+(1-v/ymax)*(H-T-B);}
+ var o='',st=ymax>12?4:2;for(var g=0;g<=ymax;g+=st)o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(Y(g)+4)+'" text-anchor="end" font-size="12" fill="var(--muted)">'+g+'</text>';
+ var xs=nmax<=600?100:nmax<=3000?500:nmax<=8000?1000:Math.ceil(nmax/6/1000)*1000;
+ for(var x=xs;x<=nmax;x+=xs)o+='<line x1="'+X(x)+'" x2="'+X(x)+'" y1="'+(H-B)+'" y2="'+(H-B+5)+'" stroke="var(--muted)"/><text x="'+X(x)+'" y="'+(H-12)+'" text-anchor="middle" font-size="12" fill="var(--ink2)">'+F(x)+'</text>';
+ o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="var(--muted)"/>';
+ function path(N){var d='';for(var i=0;i<=160;i++){var n=nmin+(nmax-nmin)*i/160;d+=(i?'L':'M')+X(n).toFixed(1)+','+Y(moe(n,s.z,s.p,s.deff,N)).toFixed(1);}return d;}
+ o+='<path d="'+path(0)+'" fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linecap="round"'+(s.fin?' stroke-dasharray="6 5" stroke-opacity=".8"':'')+'/>';
+ if(s.fin)o+='<path d="'+path(s.N)+'" fill="none" stroke="var(--s2)" stroke-width="2.5" stroke-linecap="round"/>';
+ var px=X(s.n),py=Y(e),left=px>W-170;
+ o+='<line x1="'+px+'" x2="'+px+'" y1="'+py+'" y2="'+(H-B)+'" stroke="var(--ink2)" stroke-dasharray="3 3"/><line x1="'+L+'" x2="'+px+'" y1="'+py+'" y2="'+py+'" stroke="var(--ink2)" stroke-dasharray="3 3"/>';
+ o+='<circle cx="'+px+'" cy="'+py+'" r="6.5" fill="'+(s.fin?'var(--s2)':'var(--s1)')+'" stroke="var(--card)" stroke-width="2"/>';
+ o+='<text x="'+(px+(left?-12:12))+'" y="'+(py-10)+'" text-anchor="'+(left?'end':'start')+'" font-size="14" font-weight="800" fill="var(--ink)" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">n='+F(s.n)+' · ±'+e.toFixed(2)+'%p</text>';
+ el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="표본 크기에 따른 표본오차 곡선" style="overflow:visible;font-family:var(--sans)">'+o+'</svg>';
+ $('mlg').innerHTML=s.fin?'<span><i style="background:var(--s2)"></i>모집단 '+F(s.N)+'명 기준</span><span><i style="background:var(--s1);opacity:.7"></i>모집단을 모를 때(점선)</span>':'<span><i style="background:var(--s1)"></i>모집단을 모르거나 매우 클 때</span>';}
+function table(s){var ns=[100,200,300,400,500,600,700,800,1000,1200,1500,2000,3000,5000],has=ns.indexOf(Math.round(s.n))>=0;if(!has){ns.push(Math.round(s.n));ns.sort(function(a,b){return a-b;});}
+ var h='<thead><tr><th>표본 크기(명)</th><th>90%</th><th>95%</th><th>99%</th></tr></thead><tbody>';
+ ns.forEach(function(n){if(s.fin&&n>s.N)return;h+='<tr'+(n===Math.round(s.n)?' class="cur"':'')+'><td>'+F(n)+'</td>'+[1.6449,1.96,2.5758].map(function(z){return '<td>±'+moe(n,z,s.p,s.deff,s.N).toFixed(2)+'</td>';}).join('')+'</tr>';});
+ $('mt').innerHTML=h+'</tbody>';}
+var n=$('n'),nr=$('nr');
+nr.addEventListener('input',function(){n.value=F(+nr.value);draw();});
+n.addEventListener('input',function(){var v=num(n,1000);if(v>+nr.max)nr.max=Math.ceil(v/1000)*1000;nr.value=v;draw();});
+n.addEventListener('blur',function(){n.value=F(Math.max(2,num(n,1000)));});
+$('N').addEventListener('blur',function(){$('N').value=F(Math.max(2,num($('N'),10000)));});
+['N','p','deff','te'].forEach(function(i){$(i).addEventListener('input',draw);});
+document.querySelectorAll('[name=pop],[name=cl]').forEach(function(r){r.addEventListener('change',draw);});
+window.addEventListener('resize',draw);draw();
+})();
+</script>

@@ -1,0 +1,132 @@
+<div class="in page tool">
+  <p class="crumb"><a href="tools.html">조사 도구</a> › 할당표 만들기</p>
+  <h2>할당표 만들기</h2>
+  <p class="sub">주민등록 인구통계를 불러와 지역, 성, 연령별 인구 비례로 표본을 나눕니다. 조건을 바꾸면 표가 바로 다시 계산됩니다.</p>
+  <p class="src" id="qsrc">인구 자료를 불러오는 중입니다.</p>
+
+  <form class="tform qform" id="qf" onsubmit="return false">
+    <fieldset>
+      <legend>1. 조사 지역</legend>
+      <div class="row2">
+        <label class="fl">범위<select id="scope"></select></label>
+        <label class="fl">지역 구분<select id="unit"></select></label>
+      </div>
+      <details class="adv"><summary>포함할 지역 고르기 <span id="incN"></span></summary><div class="chk" id="inc"></div>
+        <p class="hint"><button type="button" class="mini" id="incAll">전체 선택</button> <button type="button" class="mini" id="incNone">전체 해제</button></p></details>
+    </fieldset>
+    <fieldset>
+      <legend>2. 연령</legend>
+      <div class="row2">
+        <label class="fl">최소 나이 (만)<input type="text" inputmode="numeric" id="amin" value="18"></label>
+        <label class="fl">최대 나이 (만, 비우면 제한 없음)<input type="text" inputmode="numeric" id="amax" value="" placeholder="예: 79"></label>
+      </div>
+      <label class="fl">연령 구간의 시작 나이 (쉼표로 구분)<input type="text" id="cuts" value="18,30,40,50,60,70"></label>
+      <p class="hint">빠른 선택:
+        <button type="button" class="mini" data-cut="10-60">10세 단위(60세 이상 묶음)</button>
+        <button type="button" class="mini" data-cut="10-70">10세 단위(70세 이상 묶음)</button>
+        <button type="button" class="mini" data-cut="5">5세 단위</button>
+        <button type="button" class="mini" data-cut="none">구분 안 함</button></p>
+    </fieldset>
+    <fieldset>
+      <legend>3. 성별과 표본 크기</legend>
+      <div class="row2">
+        <div class="fl">성별<div class="seg2"><label><input type="radio" name="sex" value="1" checked><span>남·여 구분</span></label><label><input type="radio" name="sex" value="0"><span>구분 안 함</span></label></div></div>
+        <label class="fl">총 표본 크기 (명)<input type="text" inputmode="numeric" id="qn" value="1,000"></label>
+      </div>
+    </fieldset>
+  </form>
+
+  <div class="qbar">
+    <div class="seg2" role="radiogroup" aria-label="표에 보여줄 값">
+      <label><input type="radio" name="view" value="q" checked><span>할당 표본 수</span></label>
+      <label><input type="radio" name="view" value="p"><span>모집단 인구</span></label>
+      <label><input type="radio" name="view" value="r"><span>구성비(%)</span></label>
+    </div>
+    <div class="qbtn"><button type="button" class="btn" id="qcopy">표 복사</button><button type="button" class="btn p" id="qcsv">엑셀용 CSV 내려받기</button></div>
+  </div>
+  <p class="qsum" id="qsum"></p>
+  <div class="tscroll qwrap"><table id="qt" class="qt"></table></div>
+
+  <div class="tnote">
+    <h4>계산 방법</h4>
+    <ul>
+      <li>칸마다 (해당 칸의 인구 ÷ 대상 인구 전체) × 총 표본 크기로 계산합니다.</li>
+      <li>소수점 아래는 버린 뒤, 남는 표본을 소수 부분이 큰 칸부터 1명씩 더합니다. 그래서 모든 칸의 합이 총 표본 크기와 정확히 같습니다.</li>
+      <li>주민등록 인구에는 거주불명자와 재외국민이 포함되어 있습니다. 100세 이상은 한 구간으로 묶여 있습니다.</li>
+      <li>할당이 5명 미만인 칸은 조사 현장에서 채우기 어려울 수 있으니 구간을 합치는 것을 검토하세요.</li>
+    </ul>
+  </div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},F=function(x){return Math.round(x).toLocaleString('ko-KR')};
+var DATA=null,INC={},REGION=[['서울',['서울']],['인천·경기',['인천','경기']],['대전·세종·충청',['대전','세종','충북','충남']],['광주·전라',['광주','전남','전남광주','전북']],['대구·경북',['대구','경북']],['부산·울산·경남',['부산','울산','경남']],['강원',['강원']],['제주',['제주']]];
+function int(el,d){var v=parseInt(String(el.value).replace(/[^0-9]/g,''),10);return isFinite(v)?v:d;}
+function add(a,b){for(var i=0;i<101;i++)a[i]+=b[i];}
+function zero(){var a=[];for(var i=0;i<101;i++)a.push(0);return a;}
+function units(){var sc=$('scope').value,un=$('unit').value,out=[];
+ if(sc==='all'){
+  if(un==='sido')DATA.sido.forEach(function(s){out.push({n:s.n,m:s.m,f:s.f});});
+  else if(un==='region')REGION.forEach(function(r){var m=zero(),f=zero(),hit=0;DATA.sido.forEach(function(s){if(r[1].indexOf(s.n)>=0){add(m,s.m);add(f,s.f);hit++;}});if(hit)out.push({n:r[0],m:m,f:f});});
+  else{var m=zero(),f=zero();DATA.sido.forEach(function(s){add(m,s.m);add(f,s.f);});out.push({n:'전국',m:m,f:f});}
+ }else{var s=DATA.sido.filter(function(x){return x.n===sc;})[0];
+  if(un==='sgg'&&s.sgg.length)s.sgg.forEach(function(g){out.push({n:g.n,m:g.m,f:g.f});});else out.push({n:s.n,m:s.m,f:s.f});}
+ return out;}
+function fillUnit(){var sc=$('scope').value,u=$('unit'),prev=u.value;
+ u.innerHTML=sc==='all'?'<option value="sido">시도별</option><option value="region">권역별(8개)</option><option value="one">구분 안 함</option>':'<option value="sgg">시군구별</option><option value="one">구분 안 함</option>';
+ if([].some.call(u.options,function(o){return o.value===prev;}))u.value=prev;fillInc(true);}
+function fillInc(reset){var us=units();if(reset){INC={};us.forEach(function(x){INC[x.n]=true;});}
+ $('inc').innerHTML=us.map(function(x){return '<label><input type="checkbox" value="'+x.n+'"'+(INC[x.n]!==false?' checked':'')+'><span>'+x.n+'</span></label>';}).join('');}
+function groups(){var mn=Math.min(100,Math.max(0,int($('amin'),18))),mxv=String($('amax').value).trim(),mx=mxv===''?100:Math.min(100,Math.max(mn,int($('amax'),100)));
+ var cs=String($('cuts').value).split(/[\s,]+/).map(function(x){return parseInt(x,10);}).filter(function(x){return isFinite(x)&&x>mn&&x<=mx;});
+ cs=[mn].concat(cs.filter(function(x,i,a){return a.indexOf(x)===i;}).sort(function(a,b){return a-b;}));
+ return cs.map(function(st,i){var en=i<cs.length-1?cs[i+1]-1:mx;var lab=en>=100&&mxv===''?st+'세 이상':(st===en?st+'세':st+'~'+en+'세');return {s:st,e:en,l:lab};});}
+function calc(){if(!DATA)return null;var us=units().filter(function(x){return INC[x.n]!==false;}),gs=groups(),sex=document.querySelector('[name=sex]:checked').value==='1',n=Math.max(1,int($('qn'),1000));
+ var cols=[];(sex?[['남','m'],['여','f']]:[['전체','b']]).forEach(function(sx){gs.forEach(function(g){cols.push({sx:sx[0],k:sx[1],g:g});});});
+ var P=us.map(function(u){return cols.map(function(c){var t=0;for(var a=c.g.s;a<=c.g.e;a++)t+=(c.k==='m'?u.m[a]:c.k==='f'?u.f[a]:u.m[a]+u.f[a]);return t;});});
+ var T=0;P.forEach(function(r){r.forEach(function(v){T+=v;});});
+ var Q=P.map(function(r){return r.map(function(){return 0;});});
+ if(T>0){var fr=[],sum=0;P.forEach(function(r,i){r.forEach(function(v,j){var x=n*v/T,fl=Math.floor(x);Q[i][j]=fl;sum+=fl;fr.push([x-fl,v,i,j]);});});
+  fr.sort(function(a,b){return b[0]-a[0]||b[1]-a[1];});for(var k=0;k<n-sum&&k<fr.length;k++)Q[fr[k][2]][fr[k][3]]++;}
+ return {us:us,gs:gs,sex:sex,n:n,cols:cols,P:P,Q:Q,T:T};}
+var LAST=null;
+function matrix(r,view){var M=view==='q'?r.Q:r.P,rows=[],ng=r.gs.length;
+ var h1=['지역'],h2=[''];if(r.sex){['남','여'].forEach(function(s){r.gs.forEach(function(g,i){h1.push(i?'':s);h2.push(g.l);});h1.push('');h2.push(s+' 소계');});}else{r.gs.forEach(function(g){h1.push('');h2.push(g.l);});}
+ h1.push('');h2.push('합계');rows.push(h1,h2);
+ function fmt(v){return view==='r'?(r.T?(v/r.T*100).toFixed(2):'0.00'):v;}
+ var colT=r.cols.map(function(){return 0;});
+ r.us.forEach(function(u,i){var line=[u.n],tot=0;for(var s=0;s<(r.sex?2:1);s++){var sub=0;for(var g=0;g<ng;g++){var v=M[i][s*ng+g];line.push(fmt(v));sub+=v;colT[s*ng+g]+=v;}if(r.sex)line.push(fmt(sub));tot+=sub;}line.push(fmt(tot));rows.push(line);});
+ var last=['합계'],gt=0;for(var s=0;s<(r.sex?2:1);s++){var sub=0;for(var g=0;g<ng;g++){last.push(fmt(colT[s*ng+g]));sub+=colT[s*ng+g];}if(r.sex)last.push(fmt(sub));gt+=sub;}last.push(fmt(gt));rows.push(last);
+ return rows;}
+function draw(){var r=calc();if(!r)return;LAST=r;var view=document.querySelector('[name=view]:checked').value,ng=r.gs.length,M=matrix(r,view);
+ $('incN').textContent='('+r.us.length+'곳 선택)';
+ if(!r.us.length||!r.T){$('qt').innerHTML='<tbody><tr><td>선택한 조건에 해당하는 인구가 없습니다. 지역과 연령을 확인해 주세요.</td></tr></tbody>';$('qsum').textContent='';return;}
+ var h='<thead><tr><th rowspan="2" class="l">지역</th>';
+ if(r.sex)h+='<th colspan="'+(ng+1)+'">남</th><th colspan="'+(ng+1)+'">여</th>';else h+='<th colspan="'+ng+'">연령</th>';
+ h+='<th rowspan="2">합계</th></tr><tr>'+M[1].slice(1,-1).map(function(x){return '<th'+(/소계/.test(x)?' class="sub"':'')+'>'+x.replace(/^[남여] /,'')+'</th>';}).join('')+'</tr></thead><tbody>';
+ var small=0;
+ M.slice(2).forEach(function(line,ri){var isT=ri===M.length-3;h+='<tr'+(isT?' class="tot"':'')+'><td class="l">'+line[0]+'</td>'+line.slice(1).map(function(v,ci){var sub=/소계|합계/.test(M[1][ci+1]);if(view==='q'&&!isT&&!sub&&v<5)small++;
+   return '<td class="'+(sub?'sub':'')+(view==='q'&&!isT&&!sub&&v<5?' low':'')+'">'+(view==='r'?v:F(v))+'</td>';}).join('')+'</tr>';});
+ $('qt').innerHTML=h+'</tbody>';
+ var a0=r.gs[0].s,a1=r.gs[ng-1].e,al='만 '+a0+'세'+(a1>=100&&String($('amax').value).trim()===''?' 이상':'~'+a1+'세');
+ $('qsum').innerHTML='대상 인구 <b>'+F(r.T)+'명</b> ('+al+', '+r.us.length+'개 지역) · 총 표본 <b>'+F(r.n)+'명</b> · 칸 '+F(r.us.length*r.cols.length)+'개'+(view==='q'&&small?' · <span class="warn">5명 미만인 칸 '+small+'개</span>':'');}
+function text(sep){var r=LAST;if(!r)return '';var view=document.querySelector('[name=view]:checked').value;return matrix(r,view).map(function(l){return l.map(function(c){c=String(c);return sep===','&&/[",]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(sep);}).join('\r\n');}
+$('qcsv').addEventListener('click',function(){var b=new Blob(['﻿'+text(',')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='할당표_'+(DATA?DATA.asof:'')+'_n'+(LAST?LAST.n:'')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);});
+$('qcopy').addEventListener('click',function(){var b=this,t=text('\t');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='복사됨';setTimeout(function(){b.textContent='표 복사';},1500);},function(){b.textContent='복사 실패';});});
+$('scope').addEventListener('change',function(){fillUnit();draw();});
+$('unit').addEventListener('change',function(){fillInc(true);draw();});
+$('inc').addEventListener('change',function(e){if(e.target.value){INC[e.target.value]=e.target.checked;draw();}});
+$('incAll').addEventListener('click',function(){units().forEach(function(x){INC[x.n]=true;});fillInc(false);draw();});
+$('incNone').addEventListener('click',function(){units().forEach(function(x){INC[x.n]=false;});fillInc(false);draw();});
+['amin','amax','cuts','qn'].forEach(function(i){$(i).addEventListener('input',draw);});
+$('qn').addEventListener('blur',function(){$('qn').value=F(Math.max(1,int($('qn'),1000)));});
+document.querySelectorAll('[name=sex],[name=view]').forEach(function(x){x.addEventListener('change',draw);});
+document.querySelectorAll('[data-cut]').forEach(function(b){b.addEventListener('click',function(){var mn=int($('amin'),18),c=b.dataset.cut,out=[mn];
+ if(c==='5'){var a=Math.floor(mn/5)*5+5;if(a-mn<3)a+=5;for(;a<=70;a+=5)out.push(a);}else if(c!=='none'){var top=+c.split('-')[1],a2=Math.floor(mn/10)*10+10;if(a2-mn<5)a2+=10;for(;a2<=top;a2+=10)out.push(a2);}
+ $('cuts').value=out.join(',');draw();});});
+fetch('data/population.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){DATA=d;
+ var ym=d.asof.split('-');$('qsrc').innerHTML='기준 자료: <b>주민등록 인구통계 '+ym[0]+'년 '+(+ym[1])+'월</b> (행정안전부, 시군구별 1세 단위 남녀 인구) · 총인구 '+F(d.total)+'명';
+ $('scope').innerHTML='<option value="all">전국</option>'+d.sido.map(function(s){return '<option value="'+s.n+'">'+s.full+'</option>';}).join('');
+ fillUnit();draw();}).catch(function(){$('qsrc').textContent='인구 자료를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.';});
+})();
+</script>

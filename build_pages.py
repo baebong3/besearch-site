@@ -147,5 +147,10 @@ open('terms.html','w',encoding='utf8').write(page('이용약관',open('legal_ter
 open('privacy.html','w',encoding='utf8').write(page('개인정보처리방침',open('legal_privacy.html',encoding='utf8').read()))
 print('legal ok')
 
+# ---------- 조사 도구 ----------
+for _f,_t,_b in [('tools.html','조사 도구','tools_body.html'),('tool-moe.html','표본오차 계산기','tool_moe_body.html'),('tool-quota.html','할당표 만들기','tool_quota_body.html')]:
+    open(_f,'w',encoding='utf8').write(page(_t,open(_b,encoding='utf8').read()))
+print('tools ok')
+
 # ---------- 영문판 ----------
 exec(open('build_en.py',encoding='utf8').read())
